@@ -51,11 +51,8 @@ It can connect, sync time, read status/configuration metadata, trigger a scan, r
 completion notification, fetch calibration coefficients/matrix, and fetch the serialized scan
 payload via multipacket notifications.
 
-On Android, add the historical TI/KST SDK AAR here to enable full numeric decode:
-
-```text
-android/app/libs/nirscannanolibrary.aar
-```
+To decode NIRscan Nano measurements on Android, add the TI/KST NIRscan Nano SDK library at
+`android/app/libs/nirscannanolibrary.aar`.
 
 The repository does not commit that proprietary AAR. The local `NanoSpectrum` Capacitor plugin loads
 `com.kstechnologies.nirscannanolibrary.KSTNanoSDK` by reflection and returns wavelength, intensity,
