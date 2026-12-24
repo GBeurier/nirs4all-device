@@ -99,7 +99,7 @@ export async function finiteColumnQuantiles(rows: number[][], cols: number): Pro
   if (typeof quantiles !== "object" || Array.isArray(quantiles) || quantiles === null ||
       quantiles.rows !== 3 || quantiles.cols !== cols || quantiles.data.length !== 3 * cols ||
       !Array.isArray(finiteCounts) || finiteCounts.length !== cols ||
-      !finiteCounts.every((count) => Number.isInteger(count) && count >= 0 && count <= rows.length)) {
+      !finiteCounts.every((count): count is number => typeof count === "number" && Number.isInteger(count) && count >= 0 && count <= rows.length)) {
     throw new Error("Methods finite-column quantiles returned an invalid result shape.");
   }
   return {

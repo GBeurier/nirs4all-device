@@ -3,7 +3,7 @@
 // Owners retain data planning, identity derivation, execution and all numerics.
 import type { SpectrumCapture, SpectrumDescriptor } from "@/domain/types";
 import { initializeSpectrumMethods } from "@/runtime/spectrumAlignment";
-import type { MethodsRecipeStep, MethodsRegressionControllerOptions } from "dag-ml-wasm/n4m-controller";
+import type { MethodsRecipeStep, MethodsRegressionControllerOptions } from "nirs4all/methods/n4m-controller";
 
 export const DEVICE_NODE = "model:device.demo";
 const REQUEST = "device:nir:x";
@@ -61,7 +61,7 @@ let ownersReady: Promise<{
   dag: Dag;
   dmd: typeof import("dag-ml-data-wasm");
   methods: typeof import("@nirs4all/methods");
-  Controller: typeof import("dag-ml-wasm/n4m-controller")["N4mWasmRegressionController"];
+  Controller: typeof import("nirs4all/methods/n4m-controller")["N4mWasmRegressionController"];
   hash: Awaited<ReturnType<typeof loadHash>>;
 }> | undefined;
 export function loadOwners() {
@@ -69,14 +69,14 @@ export function loadOwners() {
     // Coalesce with the existing alignment adapter's first Methods load.
     await initializeSpectrumMethods();
     const [dag, dmd, methods, adapter, hash] = await Promise.all([
-      loadDag(), import("dag-ml-data-wasm"), import("@nirs4all/methods"), import("dag-ml-wasm/n4m-controller"), loadHash(),
+      loadDag(), import("dag-ml-data-wasm"), import("@nirs4all/methods"), import("nirs4all/methods/n4m-controller"), loadHash(),
     ]);
     await dmd.default();
     const version = /^(\d+)\.(\d+)\.(\d+)(?:\+[^\s]+)?$/.exec(methods.version())?.slice(1).map(Number);
     const abi = methods.abiVersion();
-    if (!version || version[0] !== 1 || version[1] !== 5
-      || abi[0] !== 2 || abi[1] < 24) {
-      throw new Error("Device requires staged Methods >=1.5.0 <1.6 with ABI >=2.24 <3.");
+    if (!version || version[0] !== 1 || version[1] !== 11
+      || abi[0] !== 2 || abi[1] < 32) {
+      throw new Error("Device requires staged Methods >=1.11.0 <1.12 with ABI >=2.32 <3.");
     }
     return { dag, dmd, methods, Controller: adapter.N4mWasmRegressionController, hash };
   })();
