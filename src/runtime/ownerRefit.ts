@@ -171,9 +171,9 @@ export function createDeviceController(deps: Owners, data: FeatureRows,
   training?: { ids: string[]; y: Float64Array }) {
   const positions = new Map(data.sampleIds.map((id, i) => [id, i]));
   const options: MethodsRegressionControllerOptions = {
-    controllerVersion: "1.1.0", methods: deps.methods, operators: { [DEVICE_NODE]: { type: "N4mRolePipeline" } },
-    digest: deps.hash, targetNames: ["demo_target"],
-    resolveFeatures: ({ view }) => {
+    controller_version: "1.1.0", methods: deps.methods, operators: { [DEVICE_NODE]: { type: "N4mRolePipeline" } },
+    digest: deps.hash, target_names: ["demo_target"],
+    resolve_features: ({ view }) => {
       if (view.partition === "fold_train" || view.partition === "full_train") {
         if (!training) throw new Error("Prediction must never fit or read training views.");
         if (JSON.stringify(view.sample_ids) !== JSON.stringify(training.ids)) throw new Error("DAG changed the capture training order.");
@@ -184,16 +184,16 @@ export function createDeviceController(deps: Owners, data: FeatureRows,
         if (position === undefined) throw new Error(`Unknown capture unit '${id}' in DAG view.`);
         X.set(data.X.subarray(position * data.nFeatures, (position + 1) * data.nFeatures), row * data.nFeatures);
       });
-      return { sampleIds: [...view.sample_ids], featureNames: data.featureNames, matrix: { data: X, rows: view.sample_ids.length, cols: data.nFeatures } };
+      return { sample_ids: [...view.sample_ids], feature_names: data.featureNames, matrix: { data: X, rows: view.sample_ids.length, cols: data.nFeatures } };
     },
-    resolveTargets: ({ sampleIds }) => {
+    resolve_targets: ({ sample_ids }) => {
       if (!training) throw new Error("Prediction cannot read targets.");
-      const y = Float64Array.from(sampleIds, id => {
+      const y = Float64Array.from(sample_ids, id => {
         const position = positions.get(id);
         if (position === undefined) throw new Error(`Unknown capture target '${id}'.`);
         return training.y[position];
       });
-      return { sampleIds: [...sampleIds], matrix: { data: y, rows: sampleIds.length, cols: 1 } };
+      return { sample_ids: [...sample_ids], matrix: { data: y, rows: sample_ids.length, cols: 1 } };
     },
   };
   return { controller: new deps.Controller(options), options };

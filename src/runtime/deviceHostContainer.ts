@@ -1,6 +1,6 @@
 // Core V1 host-container pattern adapted from Quali app/src/lib/modelIo.ts,
 // read 2026-11-08. Storage admission is separate from DAG executability (S != C).
-import { openN4aContainer, writeN4aContainer } from "nirs4all";
+import { open_n4a_container, write_n4a_container } from "nirs4all";
 import type { DeviceContainerRaw, SpectrumDescriptor } from "@/domain/types";
 import { requireSpectrumDescriptor } from "@/runtime/spectrumAlignment";
 import { DEMO_STATEMENT, DEVICE_NODE, demoRecipe, loadDag, loadHash, relationMetadata, type TrainingCapture } from "@/runtime/ownerRefit";
@@ -71,7 +71,7 @@ async function admitBundle(value: unknown): Promise<DeviceHostBundle> {
   // Read-only inspection; never serialize the parsed package back for execution.
   const pkg = JSON.parse(bundle.packageJson);
   const graph = pkg.effective_plan?.graph_plan?.graph, node = graph?.nodes?.[0], campaign = pkg.effective_plan?.campaign;
-  requireValue(pkg.schema_version === 1 && same(pkg.training_sample_ids, bundle.trainingCaptures.map(c => c.unit))
+  requireValue(pkg.schema_version === 2 && same(pkg.training_sample_ids, bundle.trainingCaptures.map(c => c.unit))
     && graph?.nodes?.length === 1 && same(graph.edges, []) && node.id === DEVICE_NODE && node.kind === "model"
     && same(node.operator, { type: "N4mRolePipeline" }) && same(node.params, { pipeline_steps_v1: demoRecipe() })
     && node.ports?.inputs?.length === 1 && node.ports.inputs[0].name === "x" && node.ports.inputs[0].kind === "data"
@@ -110,15 +110,15 @@ export function deviceHostManifest(fingerprint: string): Record<string, unknown>
 export async function writeDeviceContainer(bundle: DeviceHostBundle): Promise<DeviceContainerRaw> {
   await admitBundle(bundle);
   const hash = await loadHash(), payload = new TextEncoder().encode(JSON.stringify(bundle)), fingerprint = hash(payload);
-  const { archiveBytes, receipt } = await writeN4aContainer(deviceHostManifest(fingerprint), [{ path: DEVICE_HOST.path, bytes: payload }]);
+  const { archive_bytes, receipt } = await write_n4a_container(deviceHostManifest(fingerprint), [{ path: DEVICE_HOST.path, bytes: payload }]);
   requireValue(receipt.members.length === 1 && receipt.members[0]?.path === DEVICE_HOST.path
     && receipt.members[0]?.sha256 === fingerprint, "Core member receipt differs from the host payload; export discarded.");
-  return { archiveBytes, sha256: receipt.container_sha256 };
+  return { archiveBytes: archive_bytes, sha256: receipt.container_sha256 };
 }
 
 export async function readDeviceContainer(source: Uint8Array | ArrayBuffer, filename?: string): Promise<{ raw: DeviceContainerRaw; bundle: DeviceHostBundle }> {
   // Core refuses text/ZIP corruption before any host JSON or runtime admission.
-  const container = await openN4aContainer(source);
+  const container = await open_n4a_container(source);
   try {
     const view = container.view(), m = view.readability.manifest, h = DEVICE_HOST;
     const artifact = m.artifacts?.[0], member = m.members?.[0];
@@ -131,10 +131,10 @@ export async function readDeviceContainer(source: Uint8Array | ArrayBuffer, file
       && same(artifact.storage, { kind: "embedded", root_member: h.path, member_paths: [h.path] }) && artifact.requirements === null
       && same(m.entrypoints, [{ id: h.entrypoint, owner: h.owner, operation: h.operation, root_artifact: h.path,
         input_artifacts: [], required_features: [h.feature], requirements: null }]), "Unsupported host owner, feature, content type or operation.");
-    const bytes = await container.readMember(h.path);
+    const bytes = await container.read_member(h.path);
     requireValue(bytes, "Device host member missing.");
     const bundle = await admitBundle(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)));
-    return { bundle, raw: { archiveBytes: container.archiveBytes(), sha256: view.readability.container_sha256,
+    return { bundle, raw: { archiveBytes: container.archive_bytes(), sha256: view.readability.container_sha256,
       ...(filename === undefined ? {} : { filename }) } };
   } finally { container.close(); }
 }

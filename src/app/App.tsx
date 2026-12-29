@@ -53,6 +53,7 @@ import type {
 import { useSpectrumEnvelope } from "@/app/useSpectrumEnvelope";
 import { SpectrumPlotView, SpectrumPointTable } from "@/app/SpectrumPlotView";
 import { summarizeDatasetQuality, type DatasetQualitySummary } from "@/runtime/datasetQuality";
+import type { CapabilityManifest } from "nirs4all";
 import { PortableNirs4allInferenceEngine, type InferenceEngine } from "@/runtime/inference";
 import { LocalQualityEngine } from "@/runtime/quality";
 import { nextRepetitionId, nextSampleId } from "@/runtime/sampleIds";
@@ -1337,12 +1338,18 @@ function QualityBadge({ report }: { report: QualityReport }) {
 }
 
 function RuntimeStack({ nativeShell, webBluetoothAvailable }: { nativeShell: boolean; webBluetoothAvailable: boolean }) {
-  const manifest = inferenceEngine.capabilities();
-  const profiles = manifest.executionProfiles.profiles;
+  const [manifest, setManifest] = useState<CapabilityManifest | null>();
+  useEffect(() => {
+    void inferenceEngine.capabilities().then(setManifest, () => setManifest(null));
+  }, []);
+  const profiles = manifest?.execution_profiles.profiles;
   return (
     <div className="runtime-stack">
-      <div><strong>{manifest.aggregate}</strong><span>{profiles.length} declared execution profiles</span></div>
-      <div><strong>Profiles</strong><span>{profiles.map((profile) => profile.id).join(", ") || "none declared"}</span></div>
+      {manifest === null && <div>Execution profiles unavailable.</div>}
+      {manifest && profiles && <>
+        <div><strong>{manifest.aggregate}</strong><span>{profiles.length} declared execution profiles</span></div>
+        <div><strong>Profiles</strong><span>{profiles.map((profile) => profile.id).join(", ") || "none declared"}</span></div>
+      </>}
       <div><strong>nirs4all-ui</strong><span>brand + contracts</span></div>
       <div><strong>Capacitor</strong><span>{nativeShell ? "native shell" : "web shell"}</span></div>
       <div><strong>BLE</strong><span>{nativeShell ? "native plugin" : webBluetoothAvailable ? "Web Bluetooth" : "not available"}</span></div>

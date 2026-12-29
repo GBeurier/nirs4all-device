@@ -10,7 +10,7 @@ import * as dag from "dag-ml-wasm";
 import * as dmd from "dag-ml-data-wasm";
 import * as datasets from "@nirs4all/datasets-wasm";
 import type { RolePipeline } from "@nirs4all/methods";
-import { openN4aContainer, writeN4aContainer } from "nirs4all";
+import { open_n4a_container, write_n4a_container } from "nirs4all";
 import { LEGACY_MODEL_MESSAGE, PortableNirs4allInferenceEngine } from "@/runtime/inference";
 import { DEVICE_HOST, deviceHostManifest, readDeviceContainer, type DeviceHostBundle } from "@/runtime/deviceHostContainer";
 import { createDeviceController, demoRecipe, loadOwners, relationMetadata, trainingCaptures } from "@/runtime/ownerRefit";
@@ -80,7 +80,7 @@ async function repack(value: unknown, alterManifest?: (manifest: Record<string, 
   const bytes = new TextEncoder().encode(JSON.stringify(value));
   const manifest = deviceHostManifest(datasets.sha256(bytes));
   alterManifest?.(manifest);
-  return (await writeN4aContainer(manifest, [{ path: DEVICE_HOST.path, bytes }])).archiveBytes;
+  return (await write_n4a_container(manifest, [{ path: DEVICE_HOST.path, bytes }])).archive_bytes;
 }
 
 function historical(): PipelineArtifact {
@@ -89,6 +89,12 @@ function historical(): PipelineArtifact {
 }
 
 describe("Device Core V1 / DAG initial full refit", () => {
+  it("loads the execution profiles for the runtime panel", async () => {
+    const manifest = await engine.capabilities();
+    expect(manifest.aggregate).toBe("nirs4all-core");
+    expect(manifest.execution_profiles.profiles.map(profile => profile.id)).toContain("n4a-container");
+  });
+
   it("preserves route B, repetitions, fit order, exact recipe and synthetic statement without scores", () => {
     expect(bundle).toMatchObject({ profile: "demo-snv-pls2.v1", descriptor, nFeatures: axis.length, targetName: "demo_target",
       trainingUnit: "capture", targetGrain: "synthetic per capture", physicalSampleGrouping: "group_id",
@@ -128,10 +134,10 @@ describe("Device Core V1 / DAG initial full refit", () => {
 
   it("round-trips exact bytes/package and predicts cold without a fit, training views or target reads", async () => {
     const bytes = await engine.exportArtifact(artifact);
-    const opened = await openN4aContainer(bytes);
+    const opened = await open_n4a_container(bytes);
     try {
       expect(opened.view().executability).toBe("not_evaluated");
-      const member = await opened.readMember(DEVICE_HOST.path);
+      const member = await opened.read_member(DEVICE_HOST.path);
       expect(JSON.parse(new TextDecoder().decode(member)).packageJson).toBe(bundle.packageJson);
     } finally { opened.close(); }
     const deps = await loadOwners();
@@ -145,9 +151,9 @@ describe("Device Core V1 / DAG initial full refit", () => {
       const guards = createDeviceController(deps, { X: Float64Array.from(rows[0]), nFeatures: axis.length, sampleIds: ["predict:s0"] });
       try {
         for (const partition of ["fold_train", "full_train"]) {
-          expect(() => guards.options.resolveFeatures({ key: "x", view: { sample_ids: ["predict:s0"], partition }, task: {} })).toThrow("never fit");
+          expect(() => guards.options.resolve_features({ key: "x", view: { sample_ids: ["predict:s0"], partition }, task: {} })).toThrow("never fit");
         }
-        expect(() => guards.options.resolveTargets({ sampleIds: ["predict:s0"], targetNames: ["demo_target"], task: {} })).toThrow("cannot read targets");
+        expect(() => guards.options.resolve_targets({ sample_ids: ["predict:s0"], target_names: ["demo_target"], task: {} })).toThrow("cannot read targets");
       } finally { guards.controller.close(); }
       expect(fit).not.toHaveBeenCalled();
       expect(provider).not.toHaveBeenCalled();

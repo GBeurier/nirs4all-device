@@ -1,4 +1,4 @@
-import { capabilityManifest } from "nirs4all";
+import { capability_manifest } from "nirs4all";
 import type { DeviceContainerRaw, DevicePipelineArtifact, PipelineArtifact, PredictionResult, SpectrumCapture } from "@/domain/types";
 import { alignSpectrum, requireSpectrumDescriptor } from "@/runtime/spectrumAlignment";
 import { DEMO_STATEMENT, demoRecipe, fitOwner, replayOwner, trainingCaptures } from "@/runtime/ownerRefit";
@@ -6,7 +6,7 @@ import { DEVICE_HOST, readDeviceContainer, writeDeviceContainer, type DeviceHost
 
 export interface InferenceEngine {
   readonly name: string;
-  capabilities(): ReturnType<typeof capabilityManifest>;
+  capabilities(): ReturnType<typeof capability_manifest>;
   importArtifact(bytes: Uint8Array | ArrayBuffer, filename?: string): Promise<PipelineArtifact>;
   exportArtifact(artifact: PipelineArtifact): Promise<Uint8Array>;
   classifyStored(artifact: PipelineArtifact): PipelineArtifact;
@@ -19,8 +19,8 @@ export const LEGACY_MODEL_MESSAGE = "Legacy JSON model is readable but not execu
 export class PortableNirs4allInferenceEngine implements InferenceEngine {
   readonly name = "nirs4all-device-owner-wasm";
 
-  capabilities(): ReturnType<typeof capabilityManifest> {
-    return capabilityManifest();
+  capabilities(): ReturnType<typeof capability_manifest> {
+    return capability_manifest();
   }
 
   /** Opaque classification only: never inspect, execute or rewrite historical raw state. */
