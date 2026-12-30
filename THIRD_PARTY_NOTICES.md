@@ -1,10 +1,10 @@
 # Third-Party Notices — nirs4all-device
 
 `nirs4all-device` is distributed under `CeCILL-2.1 OR AGPL-3.0-or-later` (plus an optional
-commercial license; see [`LICENSING.md`](LICENSING.md)). nirs4all-device does **not** vendor the
-components below — they are pulled from their official distributions — but their licenses are
-acknowledged here as a courtesy and for compliance. Licenses are reported on a best-effort
-basis; the authoritative text always ships with each upstream project.
+commercial license; see [LICENSING.md](LICENSING.md)). The portable runtime archives in
+[`vendor/npm/final-public`](vendor/npm/final-public/) include upstream notices.
+[DELIVERY.json](vendor/npm/final-public/DELIVERY.json) identifies the browser builds.
+The table below covers the application framework and tools.
 
 It is a React/Capacitor application built on the npm/Node ecosystem.
 Its direct dependencies are overwhelmingly **MIT**-licensed, with **Apache-2.0** used by
